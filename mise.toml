@@ -23,7 +23,7 @@ min_version = "2026.10.17"
 "~/.zshrc" = ".zshrc"
 "~/.config/git" = "git"
 "~/.config/ghostty" = "ghostty"
-"~/.config/rex/init.lua" = "rex/init.lua"
+"~/.config/rex" = "rex"
 "~/.config/zed/settings.json" = "zed/settings.json"
 "~/.config/zed/keymap.json" = "zed/keymap.json"
 
