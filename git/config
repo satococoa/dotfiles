@@ -26,7 +26,6 @@
 	followTags = true
 [fetch]
 	prune = true
-	pruneTags = true
 [pull]
 	rebase = true
 [merge]

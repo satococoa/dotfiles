@@ -65,7 +65,7 @@ function fzf-select-project () {
   local selected_dir
   selected_dir=$(ghq list --full-path | fzf --query "$LBUFFER" 2>/dev/null)
   if [ -n "$selected_dir" ]; then
-    BUFFER="cd ${selected_dir}"
+    BUFFER="cd -- ${(q)selected_dir}"
     zle accept-line
   fi
   zle reset-prompt
@@ -80,12 +80,31 @@ fi
 
 # git branch cleanup helpers
 git-list-prunable-local() {
-  git fetch origin &&
-    comm -23 \
-      <(git for-each-ref --format='%(refname:short)' refs/heads --merged origin/main | grep -F -x -v -e main -e master | sort) \
-      <(git worktree list --porcelain | sed -n 's/^branch refs\/heads\///p' | sort)
+  setopt localoptions pipefail
+  local base_ref merged excluded
+
+  git fetch origin >&2 || return
+  if ! base_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) ||
+      [[ $base_ref != refs/remotes/origin/?* ]]; then
+    print -u2 'Cannot resolve origin/HEAD. Run git remote set-head origin --auto and retry.'
+    return 1
+  fi
+
+  merged=$(git for-each-ref --sort=refname --format='%(refname:lstrip=2)' --merged="$base_ref" refs/heads) || return
+  excluded=$(
+    {
+      print -rl -- main master "${base_ref#refs/remotes/origin/}"
+      git worktree list --porcelain | sed -n 's/^branch refs\/heads\///p'
+    } | LC_ALL=C sort -u
+  ) || return
+
+  [[ -n $merged ]] || return 0
+  LC_ALL=C comm -23 <(print -r -- "$merged") <(print -r -- "$excluded")
 }
 
 git-prune-merged-local() {
-  git-list-prunable-local | xargs -r git branch -d
+  local candidates
+  candidates=$(git-list-prunable-local) || return
+  [[ -n $candidates ]] || return 0
+  git branch -d -- "${(@f)candidates}"
 }

@@ -4,7 +4,13 @@ set -euo pipefail
 repo=${0:A:h:h}
 mise_bin="$HOME/.local/bin/mise"
 
-if [[ -n $(git -C "$repo" status --porcelain) ]]; then
+if [[ $(git -C "$repo" symbolic-ref --quiet HEAD) != refs/heads/main ]]; then
+    print -u2 'dotfiles is not on main. Switch to main before updating.'
+    exit 1
+fi
+
+status_output=$(git -C "$repo" status --porcelain)
+if [[ -n $status_output ]]; then
     print -u2 'dotfiles has uncommitted changes. Commit or stash them before updating.'
     exit 1
 fi

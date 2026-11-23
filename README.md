@@ -6,13 +6,16 @@ Homebrew 本体は残し、mise 本体は `~/.local/bin/mise` に直接インス
 ## 管理するもの
 
 - `mise.toml`: 共通 CLI・フォントと設定ファイルの配備先。
-- zsh、Git、Ghostty、Zed の設定。Git の既定メールは個人メール。
+- zsh、Git、Ghostty、Rex、Zed の設定。Git の既定メールは個人メール。
 - Homebrew formula の CLI に加え、cask の 1Password CLI とフォント
   （Guguru Sans Code、JetBrains Mono、UDEV Gothic）も管理する。
 
 デスクトップアプリ・Mac App Store アプリは管理対象外。
 言語ランタイムや mise ツールは各マシンで `mise use -g` を使って設定する。
 会社固有のメール、認証情報、`~/.gitconfig` は管理しない。
+
+Rex 本体は別途インストールする。`mise bootstrap` は [`rex/init.lua`](rex/init.lua) を
+`~/.config/rex/init.lua` にリンクする。設定を変更するにはリポジトリ内のファイルを編集する。
 
 ## Playbook: 初回セットアップ
 
@@ -41,6 +44,10 @@ Homebrew 本体は残し、mise 本体は `~/.local/bin/mise` に直接インス
 mise 2026.10.17 以降が必要。すでに設定やリンクがある場合は差分を確認して統合する。
 `--force-dotfiles` で一律に上書きしない。
 必要なランタイムは、その Mac で個別に追加する（「ランタイム・mise ツールの追加」を参照）。
+
+`~/.config/git` はリポジトリへのリンク。Git のマシン固有の設定は、個人 Mac でも
+通常ファイル `~/.gitconfig` に書く。このファイルがない状態で `git config --global`
+を使うと、リポジトリ内の `git/config` に書き込まれる。
 
 ## Playbook: 職場マシンのセットアップ
 
@@ -84,7 +91,7 @@ git var GIT_COMMITTER_IDENT
 mise -C ~/dev/src/github.com/satococoa/dotfiles run update
 ```
 
-未コミット変更があれば停止する。`git pull --ff-only` → mise 本体の更新 →
+`main` ブランチ以外にいるか、未コミット変更があれば停止する。`git pull --ff-only` → mise 本体の更新 →
 新しい設定の再読み込み → bootstrap → 宣言した CLI・フォントの更新 → その Mac の mise ツールの更新、
 の順に実行する。途中で失敗すれば非ゼロで終了する。
 手動追加した Homebrew パッケージを一括更新・削除しない。依存の更新は行われる場合がある。
@@ -101,6 +108,14 @@ $HOME/.local/bin/mise -C "$HOME/dev/src/github.com/satococoa/dotfiles" run updat
 ```
 
 スケジューラーの環境には Homebrew の `/opt/homebrew/bin` と `/opt/homebrew/sbin` も含める。
+
+### Rex の旧ディレクトリリンクから切り替える
+
+`~/.config/rex` がこのリポジトリの `rex/` を指すシンボリックリンクの場合は、
+更新タスクの実行前に `unlink "$HOME/.config/rex"` でリンクを外す。
+更新タスクが新しい設定を取り込み、実ディレクトリに `init.lua` のリンクを作る。
+旧リンク経由で追加したファイルはリポジトリの `rex/` に残るので、
+マシン固有のファイルは必要に応じて新しい `~/.config/rex/` に移す。
 
 ## Playbook: パッケージの追加
 
