@@ -1,0 +1,36 @@
+# Rex で使う Neovim
+
+対象の Git worktree に移動し、`nvim README.md` または `nvim` で起動する。ファイルを開いてノーマルモードで Space を押すと、約 0.2 秒後にそのバッファで使える操作が出る。続けてキーを押して実行し、Esc で閉じる。表示名はマッピングの `desc` が正本。
+
+| Space の次のキー | 操作 |
+| --- | --- |
+| e / o | 左にファイルツリー、右にアウトラインを開閉。各欄の Enter で移動 |
+| f / g / b | ファイル検索、全文検索、バッファ選択。入力で絞り込み、Enter で開く |
+| s / d / r | ワークスペースのシンボル検索、定義、参照。対応する LSP の接続時に表示 |
+| = | LSP で手動整形 |
+| m | 現在の Markdown のリッチ表示とソース表示を切り替える |
+
+Markdown は挿入モードでもソースを編集できる。標準の K はホバー、Ctrl-o / Ctrl-i はジャンプ履歴、Ctrl-x Ctrl-o は挿入モードの補完。保存は明示的に `:w`。他のペインで編集すると、フォーカス復帰時・バッファ切替時・入力の休止時にディスクを確認する。同時編集の警告が出たら手元の変更を確認する。削除・移動後はツリーから新しいパスを開く。
+
+## 構成
+
+which-key は操作ガイド、mini.pick は検索、nvim-tree は左のツリー、aerial は右のアウトラインを担当する。aerial は Markdown の見出しを言語サーバーなしでも扱える。nvim-lspconfig は標準 LSP クライアントの起動設定、render-markdown は見出し・表・チェックリストの表示、gitsigns は行ごとの Git 差分を担当する。Markdown と Lua の構文解析には Neovim 同梱のパーサーを使い、その他の言語は標準の構文ハイライトも利用する。
+
+## 言語サーバー
+
+使用するプロジェクトの mise 環境で次のコマンドを実行し、同じシェルから Neovim を起動する。必要な言語だけ選ぶ。
+
+| 言語 | 導入・更新例 |
+| --- | --- |
+| Ruby | 対象の Ruby で `gem install ruby-lsp`。Gemfile 管理なら bundle 環境で起動 |
+| Go | `go install golang.org/x/tools/gopls@latest`。GOBIN または GOPATH/bin を PATH に追加 |
+| TypeScript / JavaScript | プロジェクトの既存パッケージ管理で typescript と typescript-language-server を開発依存に追加。または対象の Node で `npm install -g typescript typescript-language-server` |
+| Markdown / Lua | 必要な Mac で `brew install marksman` / `brew install lua-language-server`。更新は brew upgrade に同じ名前を指定 |
+
+LSP 操作が出ないときは `:checkhealth vim.lsp` で接続と実行ファイルを確認する。ファイル検索・全文検索の基点は開いたファイルに最も近い .git（worktree の .git ファイルを含む）。リポジトリ外ではカレントディレクトリを使う。
+
+## 配備・更新・復旧
+
+dotfiles で `mise bootstrap` を実行する。初回起動には GitHub 接続が必要。標準の vim.pack が nvim-pack-lock.json のリビジョンを取得する。プラグインの明示的な更新は `:lua vim.pack.update()` で差分を確認して適用し、起動・操作を確認してロックファイルをコミットする。同梱パーサーは Neovim 本体とともに dotfiles の通常の更新フローで更新される。
+
+問題があれば `nvim --clean` で切り分け、`:messages` と `:checkhealth` を確認する。更新を戻すには dotfiles で対象のコミットを revert し、Neovim で `:lua vim.pack.update(nil, { offline = true, target = 'lockfile' })` を実行してロックと実体を揃える。詳細は `:help vim.pack.update()`。

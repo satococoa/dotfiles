@@ -17,6 +17,9 @@ Homebrew 本体は残し、mise 本体は `~/.local/bin/mise` に直接インス
 Rex 本体は別途インストールする。`mise bootstrap` は [`rex/init.lua`](rex/init.lua) を
 `~/.config/rex/init.lua` にリンクする。設定を変更するにはリポジトリ内のファイルを編集する。
 
+Neovim 本体と `~/.config/nvim` は `mise bootstrap` で配備する。
+操作・プラグイン・言語サーバーについては [Neovim のガイド](nvim/README.md) を参照。
+
 ## Playbook: 初回セットアップ
 
 1. [Homebrew](https://brew.sh/) をインストールする。Command Line Tools と

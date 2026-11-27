@@ -18,8 +18,10 @@ min_version = "2026.10.17"
 "brew:ripgrep" = "latest"
 "brew:yazi" = "latest"
 "brew:zsh-completions" = "latest"
+"brew:neovim" = "latest"
 
 [dotfiles]
+"~/.config/nvim" = "nvim"
 "~/.zshrc" = ".zshrc"
 "~/.config/git" = "git"
 "~/.config/ghostty" = "ghostty"
