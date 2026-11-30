@@ -18,14 +18,17 @@ which-key は操作ガイド、mini.pick は検索、nvim-tree は左のツリ�
 
 ## 言語サーバー
 
-使用するプロジェクトの mise 環境で次のコマンドを実行し、同じシェルから Neovim を起動する。必要な言語だけ選ぶ。
+プロジェクトの mise 環境を有効にしたシェルから Neovim を起動する。Mason は Neovim 専用の実行ファイルを管理し、既存の PATH を優先する。初回に自動で入れるのは、未導入の Lua LSP だけ。
 
 | 言語 | 導入・更新例 |
 | --- | --- |
-| Ruby | 対象の Ruby で `gem install ruby-lsp`。Gemfile 管理なら bundle 環境で起動 |
-| Go | `go install golang.org/x/tools/gopls@latest`。GOBIN または GOPATH/bin を PATH に追加 |
-| TypeScript / JavaScript | プロジェクトの既存パッケージ管理で typescript と typescript-language-server を開発依存に追加。または対象の Node で `npm install -g typescript typescript-language-server` |
-| Markdown / Lua | 必要な Mac で `brew install marksman` / `brew install lua-language-server`。更新は brew upgrade に同じ名前を指定 |
+| Lua | `lua-language-server` がなければ Mason が起動時に導入する。初回の導入が終わったら Lua ファイルを開き直す |
+| Go | 必要な Mac だけ `:MasonInstall gopls`。完了後 Neovim を起動し直す。Go 本体は mise で管理する |
+| TypeScript / JavaScript | TS 6 以前は必要な案件だけ `pnpm add -D typescript-language-server`。既存の TypeScript バージョンは維持する。TS 7 以降はプロジェクトの `tsc --lsp` を使うので追加のサーバーは不要。モノレポではワークスペースルートに置く |
+| Ruby | 対象の mise 管理 Ruby で `gem install ruby-lsp`。既存の Gemfile で管理している案件はその運用を維持する |
+| Markdown | 見出し一覧と表示切替にサーバーは不要。文書間のリンク補完が必要な Mac だけ `mise use -g marksman` |
+
+Mason のインストール状況と更新は `:Mason` で確認する。同じサーバーを Homebrew と Mason に重複登録しない。
 
 LSP 操作が出ないときは `:checkhealth vim.lsp` で接続と実行ファイルを確認する。ファイル検索・全文検索の基点は開いたファイルに最も近い .git（worktree の .git ファイルを含む）。リポジトリ外ではカレントディレクトリを使う。
 

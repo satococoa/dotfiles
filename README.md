@@ -12,6 +12,7 @@ Homebrew 本体は残し、mise 本体は `~/.local/bin/mise` に直接インス
 
 デスクトップアプリ・Mac App Store アプリは管理対象外。
 言語ランタイムや mise ツールは各マシンで `mise use -g` を使って設定する。
+Codex CLI はプロジェクトの依存にせず、必要な Mac に `mise use -g npm:@openai/codex` で一度だけ導入する。
 会社固有のメール、認証情報、`~/.gitconfig` は管理しない。
 
 Rex 本体は別途インストールする。`mise bootstrap` は [`rex/init.lua`](rex/init.lua) を

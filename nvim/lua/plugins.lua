@@ -4,6 +4,8 @@ local sources = {
   'nvim-tree/nvim-tree.lua',
   'stevearc/aerial.nvim',
   'neovim/nvim-lspconfig',
+  'mason-org/mason.nvim',
+  'mason-org/mason-lspconfig.nvim',
   'MeanderingProgrammer/render-markdown.nvim',
   'lewis6991/gitsigns.nvim',
 }
