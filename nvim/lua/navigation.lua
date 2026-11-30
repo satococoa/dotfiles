@@ -99,4 +99,41 @@ vim.lsp.config('tsc', {
 })
 vim.lsp.enable({ 'ts_ls', 'tsc' })
 
-require('lsp_suggest').setup(ts_root, ts_major, servers)
+local function typescript_project(buf, dir)
+  if not dir then return false end
+  local config = vim.fs.root(buf, { 'tsconfig.json', 'jsconfig.json' })
+  if config and (config == dir or vim.startswith(config, dir .. '/')) then return true end
+  local read, lines = pcall(vim.fn.readfile, vim.fs.joinpath(dir, 'package.json'))
+  if not read then return false end
+  local ok, manifest = pcall(vim.json.decode, table.concat(lines, '\n'))
+  if not ok or type(manifest) ~= 'table' then return false end
+  for _, field in ipairs({ 'dependencies', 'devDependencies' }) do
+    if type(manifest[field]) == 'table' and manifest[field].typescript then return true end
+  end
+  return false
+end
+
+local function typescript_tools(buf)
+  local root
+  ts_root(buf, function(dir) root = dir end)
+  if not typescript_project(buf, root) then return end
+  local major = ts_major(root)
+  if not major then
+    return root, nil, 'プロジェクトの依存をインストールしてください（TypeScript が見つかりません）。'
+  end
+  if major < 7 then
+    return root, vim.fs.joinpath(root, 'node_modules/.bin/typescript-language-server'),
+      '必要ならプロジェクトの開発依存に typescript-language-server を追加してください。', 'ts_ls'
+  end
+  return root, vim.fs.joinpath(root, 'node_modules/.bin/tsc'),
+    'プロジェクトの依存を入れ直し、node_modules/.bin/tsc を確認してください。', 'tsc'
+end
+
+require('lsp_suggest').setup({
+  gopls = { markers = { 'go.work', 'go.mod' }, managed = true },
+  lua_ls = { managed = true },
+  marksman = { managed = true, install = '必要なら mise use -g marksman。' },
+  ruby_lsp = { managed = true, cmd = 'ruby-lsp', install = 'プロジェクトの Ruby と導入手順を確認してください。' },
+  ts_ls = { managed = true, resolve = typescript_tools },
+  tsc = { alias = true },
+})
