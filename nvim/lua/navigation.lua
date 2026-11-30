@@ -98,3 +98,5 @@ vim.lsp.config('tsc', {
   end,
 })
 vim.lsp.enable({ 'ts_ls', 'tsc' })
+
+require('lsp_suggest').setup(ts_root, ts_major, servers)
