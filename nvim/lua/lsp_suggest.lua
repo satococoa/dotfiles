@@ -1,27 +1,97 @@
 local M = {}
 
+-- The third result distinguishes a missing tool from one that may still be starting.
 local function typescript_hint(buf, root, major)
-  local hint
+  local hint, workspace, missing
   root(buf, function(dir)
+    workspace = dir
     local version = major(dir)
     if not version then
+      missing = true
       hint = 'TypeScript がワークスペースに見つかりません。まず案件の手順で依存をインストールしてください。'
     elseif version < 7 then
-      if vim.fn.executable(vim.fs.joinpath(dir, 'node_modules/.bin/typescript-language-server')) == 1 then
-        hint = 'ts_ls の実行ファイルはあります。接続しない場合は :checkhealth vim.lsp を確認してください。'
-      else
-        hint = 'TS 6 以前: 案件の開発依存に typescript-language-server を追加してください（pnpm なら pnpm add -D typescript-language-server）。'
-      end
-    elseif vim.fn.executable(vim.fs.joinpath(dir, 'node_modules/.bin/tsc')) == 1 then
-      hint = 'TS 7 以降: 案件の tsc を利用します。接続しない場合は :checkhealth vim.lsp を確認してください。'
+      missing = vim.fn.executable(vim.fs.joinpath(dir, 'node_modules/.bin/typescript-language-server')) ~= 1
+      hint = missing
+          and 'TS 6 以前: 案件の開発依存に typescript-language-server を追加してください（pnpm なら pnpm add -D typescript-language-server）。'
+        or 'ts_ls の実行ファイルはあります。接続しない場合は :checkhealth vim.lsp を確認してください。'
     else
-      hint = 'TS 7 以降: 案件の node_modules/.bin/tsc が見つかりません。依存の導入状況を確認してください。'
+      missing = vim.fn.executable(vim.fs.joinpath(dir, 'node_modules/.bin/tsc')) ~= 1
+      hint = missing and 'TS 7 以降: 案件の node_modules/.bin/tsc が見つかりません。依存の導入状況を確認してください。'
+        or 'TS 7 以降: 案件の tsc を利用します。接続しない場合は :checkhealth vim.lsp を確認してください。'
     end
   end)
-  return hint or 'Node 向けの TS 設定の対象外です。Deno など、案件のツールチェーンを確認してください。'
+  return hint or 'Node 向けの TS 設定の対象外です。Deno など、案件のツールチェーンを確認してください。',
+    workspace, missing
+end
+
+local function typescript_project(buf, dir)
+  if not dir then return false end
+  local config = vim.fs.root(buf, { 'tsconfig.json', 'jsconfig.json' })
+  if config and (config == dir or vim.startswith(config, dir .. '/')) then return true end
+  local read, lines = pcall(vim.fn.readfile, vim.fs.joinpath(dir, 'package.json'))
+  if not read then return false end
+  local ok, manifest = pcall(vim.json.decode, table.concat(lines, '\n'))
+  if not ok or type(manifest) ~= 'table' then return false end
+  for _, field in ipairs({ 'dependencies', 'devDependencies' }) do
+    if type(manifest[field]) == 'table' and manifest[field].typescript then return true end
+  end
+  return false
+end
+
+local function automatic_hints(ts_root, ts_major, preferred)
+  local announced = {}
+  local function notify_once(root, reason, message)
+    root = vim.uv.fs_realpath(root) or vim.fs.normalize(root)
+    local key = root .. '\n' .. reason
+    if announced[key] then return end
+    announced[key] = true
+    vim.schedule(function()
+      vim.notify(message .. ' ほかの候補は :LspSuggest。', vim.log.levels.WARN, { title = 'Project LSP' })
+    end)
+  end
+
+  local function missing_hint(buf)
+    if vim.bo[buf].buftype ~= '' or vim.api.nvim_buf_get_name(buf) == '' then return end
+    local ft = vim.bo[buf].filetype
+    if vim.tbl_contains(vim.lsp.config.ts_ls.filetypes, ft) then
+      local hint, root, missing = typescript_hint(buf, ts_root, ts_major)
+      if missing and typescript_project(buf, root) then notify_once(root, 'typescript', hint) end
+    elseif ft == 'go' and vim.fn.executable('gopls') ~= 1 then
+      local root = vim.fs.root(buf, { 'go.work', 'go.mod' })
+      if root then notify_once(root, 'gopls', 'Go プロジェクトに gopls がありません。必要なら :MasonInstall gopls の後に Neovim を開き直してください。') end
+    elseif ft == 'ruby' and vim.fn.executable('ruby-lsp') ~= 1 then
+      local root = vim.fs.root(buf, 'Gemfile')
+      if root then notify_once(root, 'ruby_lsp', 'Ruby プロジェクトに ruby-lsp がありません。案件の Ruby を有効にし、案件の導入手順を確認してください。個人で使うなら gem install ruby-lsp。') end
+    end
+  end
+
+  vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter' }, {
+    group = vim.api.nvim_create_augroup('ProjectLspHints', { clear = true }),
+    desc = 'プロジェクトで必要な LSP 実行ファイルの不足を案内',
+    callback = function(event)
+      if event.buf == vim.api.nvim_get_current_buf() then missing_hint(event.buf) end
+    end,
+  })
+
+  local watched = vim.tbl_keys(preferred)
+  vim.list_extend(watched, { 'ts_ls', 'tsc' })
+  for _, name in ipairs(watched) do
+    local existing = vim.lsp.config[name].on_exit
+    local callbacks = type(existing) == 'table' and vim.list_extend({}, existing) or (existing and { existing } or {})
+    table.insert(callbacks, function(code, signal, id)
+      if vim.v.exiting ~= vim.NIL or (code == 0 and (signal == 0 or signal == 15)) then return end
+      local client = vim.lsp.get_client_by_id(id)
+      local root = client and client.config.root_dir
+      if type(root) == 'string' and not client.initialized then
+        notify_once(root, name .. ':startup', name .. ' が初期化前に終了しました。:checkhealth vim.lsp で実行ファイルとログの場所を確認してください。')
+      end
+    end)
+    vim.lsp.config(name, { on_exit = callbacks })
+  end
 end
 
 function M.setup(ts_root, ts_major, preferred)
+  automatic_hints(ts_root, ts_major, preferred)
   vim.api.nvim_create_user_command('LspSuggest', function()
     local buf = vim.api.nvim_get_current_buf()
     local ft = vim.bo[buf].filetype
