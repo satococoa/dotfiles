@@ -25,7 +25,7 @@ vim.api.nvim_create_autocmd('FileType', {
     vim.wo.wrap = true
     vim.wo.linebreak = true
     vim.wo.breakindent = true
-    map('m', '<cmd>RenderMarkdown buf_toggle<cr>', 'Markdown 表示切替', event.buf)
+    map('p', '<cmd>Vellum<cr>', 'Markdown プレビュー', event.buf)
   end,
 })
 
