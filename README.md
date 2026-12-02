@@ -24,7 +24,7 @@ Apple Silicon Mac の開発環境を `mise bootstrap` で管理する。共通�
 
 4. 新しいターミナルを開き、`mise doctor` を確認する。
 
-Rex の設定は [rex/init.lua](rex/init.lua) を編集する。Neovim の操作・プラグイン・言語サーバーは [Neovim のガイド](nvim/README.md) を参照。
+Rex の設定は [rex/init.lua](rex/init.lua) を編集する。Neovim の操作・プラグイン・言語サーバーは [Neovim のチートシートとガイド](nvim/README.md#チートシート) を参照。
 
 ## Git のメールアドレス
 
