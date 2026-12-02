@@ -8,13 +8,13 @@
 | f / g / b | ファイル検索、全文検索、バッファ選択。入力で絞り込み、Enter で開く |
 | s / d / r | ワークスペースのシンボル検索、定義、参照。対応する LSP の接続時に表示 |
 | = | LSP で手動整形 |
-| m | 現在の Markdown のリッチ表示とソース表示を切り替える |
+| p | Markdown の右プレビューを開閉する |
 
 Markdown は挿入モードでもソースを編集できる。標準の K はホバー、Ctrl-o / Ctrl-i はジャンプ履歴、Ctrl-x Ctrl-o は挿入モードの補完。保存は明示的に `:w`。他のペインで編集すると、フォーカス復帰時・バッファ切替時・入力の休止時にディスクを確認する。同時編集の警告が出たら手元の変更を確認する。削除・移動後はツリーから新しいパスを開く。
 
 ## 構成
 
-which-key は操作ガイド、mini.pick は検索、nvim-tree は左のツリー、aerial は右のアウトラインを担当する。aerial は Markdown の見出しを言語サーバーなしでも扱える。nvim-lspconfig は標準 LSP クライアントの起動設定、render-markdown は見出し・表・チェックリストの表示、gitsigns は行ごとの Git 差分を担当する。Markdown と Lua の構文解析には Neovim 同梱のパーサーを使い、その他の言語は標準の構文ハイライトも利用する。
+which-key は操作ガイド、mini.pick は検索、nvim-tree は左のツリー、aerial は右のアウトラインを担当する。aerial は Markdown の見出しを言語サーバーなしでも扱える。nvim-lspconfig は標準 LSP クライアントの起動設定、Vellum は文書全体のプレビュー、gitsigns は行ごとの Git 差分を担当する。Markdown と Lua の構文解析には Neovim 同梱のパーサーを使い、その他の言語は標準の構文ハイライトも利用する。
 
 ## 言語サーバー
 
@@ -38,6 +38,8 @@ LSP 操作が出ないときは `:checkhealth vim.lsp` で接続と実行ファ�
 
 ## 配備・更新・復旧
 
-dotfiles で `mise bootstrap` を実行する。初回起動には GitHub 接続が必要。標準の vim.pack が nvim-pack-lock.json のリビジョンを取得する。プラグインの明示的な更新は `:lua vim.pack.update()` で差分を確認して適用し、起動・操作を確認してロックファイルをコミットする。同梱パーサーは Neovim 本体とともに dotfiles の通常の更新フローで更新される。
+dotfiles で `mise bootstrap` を実行する。初回起動には GitHub 接続が必要。標準の vim.pack が nvim-pack-lock.json のリビジョンを取得する。プラグインの明示的な更新は `:PluginsUpdate` （個別更新はプラグイン名を Tab 補完）で差分を確認し、`:w` で適用し、起動・操作を確認してロックファイルをコミットする。同梱パーサーは Neovim 本体とともに dotfiles の通常の更新フローで更新される。
 
 問題があれば `nvim --clean` で切り分け、`:messages` と `:checkhealth` を確認する。更新を戻すには dotfiles で対象のコミットを revert し、Neovim で `:lua vim.pack.update(nil, { offline = true, target = 'lockfile' })` を実行してロックと実体を揃える。詳細は `:help vim.pack.update()`。
+
+Vellum の導入・更新時には Node.js と npm を使ってレンダラーをビルドする。失敗時は `:messages` で原因を確認し、`:Vellum build` で再試行する。`:checkhealth vellum` で端末検出とレンダラーを確認できる。Rex での画像表示は実機確認が必要。
