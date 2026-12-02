@@ -14,6 +14,8 @@ Markdown は挿入モードでもソースを編集できる。標準の K は�
 
 ## 構成
 
+既定の配色は Catppuccin Frappé。
+
 which-key は操作ガイド、mini.pick は検索、nvim-tree は左のツリー、aerial は右のアウトラインを担当する。aerial は Markdown の見出しを言語サーバーなしでも扱える。nvim-lspconfig は標準 LSP クライアントの起動設定、Vellum は文書全体のプレビュー、gitsigns は行ごとの Git 差分を担当する。Markdown と Lua の構文解析には Neovim 同梱のパーサーを使い、その他の言語は標準の構文ハイライトも利用する。
 
 ## 言語サーバー

@@ -9,7 +9,7 @@ local sources = {
   'blackhat-7/vellum.nvim',
   'lewis6991/gitsigns.nvim',
 }
-local specs = {}
+local specs = { { src = 'https://github.com/catppuccin/nvim', name = 'catppuccin' } }
 for _, source in ipairs(sources) do
   table.insert(specs, { src = 'https://github.com/' .. source })
 end
@@ -23,6 +23,7 @@ vim.api.nvim_create_autocmd('PackChanged', {
 })
 
 vim.pack.add(specs, { confirm = false })
+vim.cmd.colorscheme('catppuccin-frappe')
 
 require('which-key').setup({
   delay = 200,
